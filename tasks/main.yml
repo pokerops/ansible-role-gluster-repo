@@ -1,48 +1,43 @@
 ---
-- name: Install MongoDB in debian
+- name: Install Gluster repository in Debian derivatives
   when: ansible_os_family == "Debian"
   block:
-    - name: Install prerequisites
-      ansible.builtin.apt:
-        name:
-          - gpg-agent
-          - gnupg
-          - software-properties-common
-        update_cache: true
-
-    - name: Install Gluster in Debian
+    - name: Install Debian packages
       when: ansible_distribution == "Debian"
       block:
-        - name: Install Gluster apt key
-          ansible.builtin.apt_key:
-            url: "https://download.gluster.org/pub/gluster/glusterfs/{{ gluster_repo_release }}/rsa.pub"
-            keyring: "{{ gluster_repo_gpg }}"
-
-        - name: Clean apt repository
+        - name: Remove legacy apt repository definition
           ansible.builtin.file:
             state: absent
             path: /etc/apt/sources.list.d/gluster.list
-          changed_when: false
 
-        - name: Add apt repository in Debian
-          ansible.builtin.apt_repository:
-            filename: gluster
-            repo: "{{ _repo }}"
+        - name: Add apt Debian repository
+          ansible.builtin.deb822_repository:
+            name: gluster
+            types: deb
+            uris: "{{ _debian_url }}/{{ ansible_distribution_major_version }}/amd64/apt"
+            suites: "{{ ansible_distribution_release }}"
+            components: main
+            signed_by: "{{ _gluster_url }}/rsa.pub"
+            install_python_debian: true
           vars:
-            _gluster_ver: "{{ gluster_repo_release }}"
-            _release: "{{ ansible_distribution_release }}"
-            _version: "{{ ansible_distribution_major_version }}"
-            _arch: "amd64"
-            _debian_url: "https://download.gluster.org/pub/gluster/glusterfs/{{ _gluster_ver }}/LATEST/Debian"
-            _repo_gluster: "deb [signed-by={{ gluster_repo_gpg }}] {{ _debian_url }}/{{ _version }}"
-            _repo: "{{ _repo_gluster }}/{{ _arch }}/apt {{ _release }} main"
-          changed_when: false
+            _gluster_url: "https://download.gluster.org/pub/gluster/glusterfs/{{ gluster_repo_release }}"
+            _debian_url: "{{ _gluster_url }}/LATEST/Debian"
 
-    - name: Add apt repository in Ubuntu
-      ansible.builtin.apt_repository:
-        repo: "ppa:gluster/glusterfs-{{ gluster_repo_release }}"
-      changed_when: false
+    - name: Install Ubuntu packages
       when: ansible_distribution == "Ubuntu"
+      block:
+        - name: Install prerequisites
+          ansible.builtin.apt:
+            name:
+              - gpg-agent
+              - gnupg
+              - software-properties-common
+            update_cache: true
+
+        - name: Add apt Ubuntu repository
+          ansible.builtin.apt_repository:
+            repo: "ppa:gluster/glusterfs-{{ gluster_repo_release }}"
+          changed_when: false
 
     - name: Update apt repos
       ansible.builtin.apt:
