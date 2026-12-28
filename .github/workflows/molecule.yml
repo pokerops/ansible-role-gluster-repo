@@ -20,8 +20,6 @@ jobs:
             command: /lib/systemd/systemd
           - name: ubuntu2204
             command: /lib/systemd/systemd
-          - name: ubuntu2004
-            command: /lib/systemd/systemd
           - name: debian12
             command: /lib/systemd/systemd
     steps:
@@ -37,7 +35,7 @@ jobs:
       - name: Upload install logs
         uses: actions/upload-artifact@v7
         with:
-          name: install-${{ matrix.scenario }}-${{ matrix.image.name }}.log
+          name: install-${{ matrix.scenario.name }}-${{ matrix.image.name }}.log
           path: |
             /tmp/logs/*
           if-no-files-found: ignore
