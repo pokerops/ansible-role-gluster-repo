@@ -2,42 +2,79 @@
 - name: Install Gluster repository in Debian derivatives
   when: ansible_facts.os_family == "Debian"
   block:
-    - name: Install Debian packages
-      when: ansible_facts.distribution == "Debian"
-      block:
-        - name: Remove legacy apt repository definition
-          ansible.builtin.file:
-            state: absent
-            path: /etc/apt/sources.list.d/gluster.list
+    - name: Set apt repository facts
+      ansible.builtin.set_fact:
+        is_deb882: "{{ is_deb882_debian or is_deb882_ubuntu }}"
+      vars:
+        _distro: "{{ ansible_facts.distribution }}"
+        _distro_ver: "{{ ansible_facts.distribution_version }}"
+        is_deb882_debian: "{{ (_distro == 'Debian') and (_distro_ver is version('11', '>=')) }}"
+        is_deb882_ubuntu: "{{ (_distro == 'Ubuntu') and (_distro_ver is version('22.04', '>=')) }}"
 
-        - name: Add apt Debian repository
-          ansible.builtin.deb822_repository:
-            name: gluster
-            types: deb
-            uris: "{{ _debian_url }}/{{ ansible_facts.distribution_major_version }}/amd64/apt"
-            suites: "{{ ansible_facts.distribution_release }}"
-            components: main
-            signed_by: "{{ _gluster_url }}/rsa.pub"
-            install_python_debian: true
-          vars:
-            _gluster_url: "https://download.gluster.org/pub/gluster/glusterfs/{{ gluster_repo_release }}"
-            _debian_url: "{{ _gluster_url }}/LATEST/Debian"
+    - name: Clean apt repository
+      ansible.builtin.file:
+        state: absent
+        path: "{{ item }}"
+      vars:
+        _path: "/etc/apt/sources.list.d"
+        _distro: "{{ ansible_facts.distribution | lower }}"
+        _release: "{{ gluster_repo_release }}"
+      loop:
+        - "{{ _path }}/glusterfs.sources"
+        - "{{ _path }}/ppa_gluster.glusterfs_{{ _release }}_{{ _distro }}.list"
+        - "{{ _path }}/gluster.list"
+      changed_when: false
+
+    - name: Install prerequisites
+      ansible.builtin.apt:
+        name:
+          - gpg-agent
+          - gnupg
+          - software-properties-common
+          - apt-transport-https
+          - python3-debian
+        update_cache: true
+      changed_when: false
+
+    - name: Add apt Debian repository
+      ansible.builtin.deb822_repository:
+        name: gluster
+        types: deb
+        uris: "{{ _debian_url }}/{{ ansible_facts.distribution_major_version }}/amd64/apt"
+        suites: "{{ ansible_facts.distribution_release }}"
+        components: main
+        signed_by: "{{ _gluster_url }}/rsa.pub"
+        install_python_debian: true
+      vars:
+        _gluster_url: "https://download.gluster.org/pub/gluster/glusterfs/{{ gluster_repo_release }}"
+        _debian_url: "{{ _gluster_url }}/LATEST/Debian"
+      when: ansible_facts.distribution == "Debian"
 
     - name: Install Ubuntu packages
       when: ansible_facts.distribution == "Ubuntu"
       block:
-        - name: Install prerequisites
-          ansible.builtin.apt:
-            name:
-              - gpg-agent
-              - gnupg
-              - software-properties-common
-            update_cache: true
-
         - name: Add apt Ubuntu repository
           ansible.builtin.apt_repository:
             repo: "ppa:gluster/glusterfs-{{ gluster_repo_release }}"
           changed_when: false
+          when: not is_deb882 | bool
+
+        - name: Install deb882 repository
+          ansible.builtin.deb822_repository:
+            name: glusterfs
+            uris: "http://ppa.launchpad.net/gluster/glusterfs-{{ gluster_repo_release }}/{{ _distro }}"
+            suites: "{{ ansible_facts.distribution_release }}"
+            components: "main"
+            state: present
+            architectures:
+              - amd64
+              - arm64
+            enabled: true
+            signed_by: "{{ gluster_repo_gpg_key }}"
+          vars:
+            _distro: "{{ ansible_facts.distribution | lower }}"
+          changed_when: false
+          when: is_deb882 | bool
 
     - name: Update apt repos
       ansible.builtin.apt:

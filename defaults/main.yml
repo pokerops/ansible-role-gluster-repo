@@ -1,2 +1,3 @@
 ---
 gluster_repo_release: 11
+gluster_repo_gpg_key: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xf7c73fcc930ac9f83b387a5613e01b7b3fe869a9"
