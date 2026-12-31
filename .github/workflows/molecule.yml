@@ -20,7 +20,7 @@ jobs:
             command: /lib/systemd/systemd
           - name: ubuntu2204
             command: /lib/systemd/systemd
-          - name: debian12
+          - name: debian13
             command: /lib/systemd/systemd
     steps:
       - name: Run molecule test
