@@ -11,9 +11,9 @@
         cmd: set -o pipefail && apt-cache search {{ _package }} | awk '{print $1}' | grep "^{{ _package }}$"
         executable: /bin/bash
       changed_when: false
-      when: ansible_os_family == 'Debian'
+      when: ansible_facts.os_family == 'Debian'
 
     - name: Check gluster package availability for RedHat derivatives
       ansible.builtin.command: yum info {{ _package }}
       changed_when: false
-      when: ansible_os_family == 'RedHat'
+      when: ansible_facts.os_family == 'RedHat'

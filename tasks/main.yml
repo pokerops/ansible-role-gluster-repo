@@ -1,9 +1,9 @@
 ---
 - name: Install Gluster repository in Debian derivatives
-  when: ansible_os_family == "Debian"
+  when: ansible_facts.os_family == "Debian"
   block:
     - name: Install Debian packages
-      when: ansible_distribution == "Debian"
+      when: ansible_facts.distribution == "Debian"
       block:
         - name: Remove legacy apt repository definition
           ansible.builtin.file:
@@ -14,8 +14,8 @@
           ansible.builtin.deb822_repository:
             name: gluster
             types: deb
-            uris: "{{ _debian_url }}/{{ ansible_distribution_major_version }}/amd64/apt"
-            suites: "{{ ansible_distribution_release }}"
+            uris: "{{ _debian_url }}/{{ ansible_facts.distribution_major_version }}/amd64/apt"
+            suites: "{{ ansible_facts.distribution_release }}"
             components: main
             signed_by: "{{ _gluster_url }}/rsa.pub"
             install_python_debian: true
@@ -24,7 +24,7 @@
             _debian_url: "{{ _gluster_url }}/LATEST/Debian"
 
     - name: Install Ubuntu packages
-      when: ansible_distribution == "Ubuntu"
+      when: ansible_facts.distribution == "Ubuntu"
       block:
         - name: Install prerequisites
           ansible.builtin.apt:
