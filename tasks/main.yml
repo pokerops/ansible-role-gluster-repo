@@ -30,7 +30,6 @@
         name:
           - gpg-agent
           - gnupg
-          - software-properties-common
           - apt-transport-https
           - python3-debian
         update_cache: true
@@ -53,6 +52,13 @@
     - name: Install Ubuntu packages
       when: ansible_facts.distribution == "Ubuntu"
       block:
+        - name: Install prerequisites
+          ansible.builtin.apt:
+            name:
+              - software-properties-common
+            update_cache: true
+          changed_when: false
+
         - name: Add apt Ubuntu repository
           ansible.builtin.apt_repository:
             repo: "ppa:gluster/glusterfs-{{ gluster_repo_release }}"
